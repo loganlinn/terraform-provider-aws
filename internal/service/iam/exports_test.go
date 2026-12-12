@@ -65,6 +65,7 @@ var (
 	FindUserPolicyAttachmentsByName             = findUserPolicyAttachmentsByName
 	FindUserPolicyByTwoPartKey                  = findUserPolicyByTwoPartKey
 	FindVirtualMFADeviceBySerialNumber          = findVirtualMFADeviceBySerialNumber
+	FindWorkloadIdentityProviderByARN           = findWorkloadIdentityProviderByARN
 
 	AttachPolicyToUser                = attachPolicyToUser
 	CheckPwdPolicy                    = checkPwdPolicy

@@ -436,6 +436,33 @@ func virtualMFADevicekeyValueTags(ctx context.Context, conn *iam.Client, identif
 	return keyValueTags(ctx, tags), nil
 }
 
+func workloadIdentityProviderUpdateTags(ctx context.Context, conn *iam.Client, identifier string, oldTagsMap, newTagsMap any) error {
+	oldTags := tftags.New(ctx, oldTagsMap)
+	newTags := tftags.New(ctx, newTagsMap)
+
+	if removedTags := oldTags.Removed(newTags).IgnoreSystem(names.IAM); len(removedTags) > 0 {
+		input := iam.UntagWorkloadIdentityProviderInput{
+			TagKeys:                     removedTags.Keys(),
+			WorkloadIdentityProviderArn: aws.String(identifier),
+		}
+		if _, err := conn.UntagWorkloadIdentityProvider(ctx, &input); err != nil {
+			return fmt.Errorf("untagging resource (%s): %w", identifier, err)
+		}
+	}
+
+	if updatedTags := oldTags.Updated(newTags).IgnoreSystem(names.IAM); len(updatedTags) > 0 {
+		input := iam.TagWorkloadIdentityProviderInput{
+			Tags:                        svcTags(updatedTags),
+			WorkloadIdentityProviderArn: aws.String(identifier),
+		}
+		if _, err := conn.TagWorkloadIdentityProvider(ctx, &input); err != nil {
+			return fmt.Errorf("tagging resource (%s): %w", identifier, err)
+		}
+	}
+
+	return nil
+}
+
 // updateTags updates iam service tags.
 // The identifier is typically the Amazon Resource Name (ARN), although
 // it may also be a different identifier depending on the service.
@@ -463,6 +490,8 @@ func updateTags(ctx context.Context, conn *iam.Client, identifier, resourceType 
 		return userUpdateTags(ctx, conn, identifier, oldTagsMap, newTagsMap)
 	case "VirtualMFADevice":
 		return virtualMFADeviceUpdateTags(ctx, conn, identifier, oldTagsMap, newTagsMap)
+	case "WorkloadIdentityProvider":
+		return workloadIdentityProviderUpdateTags(ctx, conn, identifier, oldTagsMap, newTagsMap)
 	}
 
 	return fmt.Errorf("unsupported resource type: %s", resourceType)
@@ -507,6 +536,13 @@ func (p *servicePackage) ListTags(ctx context.Context, meta any, identifier, res
 
 	case "VirtualMFADevice":
 		tags, err = virtualMFADevicekeyValueTags(ctx, meta.(*conns.AWSClient).IAMClient(ctx), identifier)
+
+	case "WorkloadIdentityProvider":
+		var output *iam.GetWorkloadIdentityProviderOutput
+		output, err = findWorkloadIdentityProviderByARN(ctx, meta.(*conns.AWSClient).IAMClient(ctx), identifier)
+		if err == nil {
+			tags = keyValueTags(ctx, output.Tags)
+		}
 
 	default:
 		return nil

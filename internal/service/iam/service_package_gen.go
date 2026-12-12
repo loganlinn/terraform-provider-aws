@@ -98,6 +98,17 @@ func (p *servicePackage) FrameworkResources(ctx context.Context) []*inttypes.Ser
 			Name:     "User Policy Attachments Exclusive",
 			Region:   inttypes.ResourceRegionDisabled(),
 		},
+		{
+			Factory:  newWorkloadIdentityProviderResource,
+			TypeName: "aws_iam_workload_identity_provider",
+			Name:     "Workload Identity Provider",
+			Tags:     inttypes.ResourceTagsTypeAndAttribute("WorkloadIdentityProvider", names.AttrARN),
+			Region:   inttypes.ResourceRegionDisabled(),
+			Identity: inttypes.GlobalARNIdentity(),
+			Import: inttypes.FrameworkImport{
+				WrappedImport: true,
+			},
+		},
 	}
 }
 

@@ -1,0 +1,5 @@
+kind: feature
+time: 2026-12-11T17:51:21.601645-08:00
+custom:
+    Name: aws_iam_workload_identity_provider
+    NewType: New Resource
